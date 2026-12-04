@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.2.0 — 2026-12-04
+
 ### Added
 
 - `[library] after_repair`: a command run once after a scan that repaired
