@@ -115,3 +115,43 @@ def test_empty_page(tmp_path):
     html = page.render(store)
     assert 'No books checked yet' in html
     assert '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,' in html
+
+
+def hook_cfg(cfg, tmp_path, exit_code=0):
+    log = tmp_path / 'hook.log'
+    script = tmp_path / 'hook.sh'
+    script.write_text('#!/bin/sh\necho run >> "%s"\necho "hook said no" >&2\nexit %d\n' % (log, exit_code))
+    script.chmod(0o755)
+    cfg.after_repair = str(script)
+    return log
+
+
+def runs(log):
+    return len(log.read_text().splitlines()) if log.exists() else 0
+
+
+def test_after_repair_runs_once_after_a_repair(cfg, tmp_path, fake_harness):
+    log = hook_cfg(cfg, tmp_path)
+    service.scan(cfg, log=lambda m: None)
+    assert runs(log) == 1
+    service.scan(cfg, log=lambda m: None)
+    assert runs(log) == 1
+
+
+def test_after_repair_not_run_without_repairs(cfg, tmp_path, fake_harness):
+    log = hook_cfg(cfg, tmp_path)
+    service.scan(cfg, repair=False, log=lambda m: None)
+    assert runs(log) == 0
+
+
+def test_failed_after_repair_is_shown_and_retried(cfg, tmp_path, fake_harness):
+    log = hook_cfg(cfg, tmp_path, exit_code=1)
+    service.scan(cfg, log=lambda m: None)
+    html = open(os.path.join(cfg.www, 'index.html')).read()
+    assert 'hook said no' in html
+    hook_cfg(cfg, tmp_path)
+    service.scan(cfg, log=lambda m: None)
+    assert runs(log) == 2
+    service.scan(cfg, log=lambda m: None)
+    assert runs(log) == 2
+    assert 'hook said no' not in open(os.path.join(cfg.www, 'index.html')).read()

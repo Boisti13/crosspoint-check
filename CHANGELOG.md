@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- `[library] after_repair`: a command run once after a scan that repaired
+  books, retried on later scans until it works. With Calibre-Web-Automated it
+  refreshes the KOSync checksums, so readers that sync by file contents still
+  find a repaired book (#1). The SSH gate runs a command fixed on the library
+  machine for `after-repair`.
+
 ## v0.1.0 — 2026-11-13
 
 First version.

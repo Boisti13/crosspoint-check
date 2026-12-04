@@ -1,7 +1,9 @@
 """One pass over the library: check what is new or changed, repair what fails."""
 import fcntl
 import os
+import shlex
 import shutil
+import subprocess
 import tempfile
 import time
 from dataclasses import asdict
@@ -55,6 +57,35 @@ def process(cfg, lib, tag, book, old, repair):
     return row
 
 
+def after_repair(cfg, store, log):
+    """Run `[library] after_repair` once repairs are pending; returns an error text or None.
+
+    The library's other programs may keep their own data about each file (for
+    example Calibre-Web-Automated's KOSync checksums). The command lets them
+    catch up. It stays pending until it succeeds, so a failure is retried on
+    the next scan.
+    """
+    if not cfg.after_repair or not store.get('after_repair_pending'):
+        return None
+    try:
+        r = subprocess.run(shlex.split(cfg.after_repair), stdin=subprocess.DEVNULL, capture_output=True,
+                           timeout=AFTER_REPAIR_TIMEOUT, check=False)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+        err = str(e)
+    else:
+        if r.returncode == 0:
+            store.set('after_repair_pending', False)
+            log('after_repair done')
+            return None
+        lines = (r.stderr or r.stdout).decode('utf-8', 'replace').strip().splitlines()
+        err = lines[-1] if lines else 'exit %d' % r.returncode
+    log('after_repair failed: %s' % err)
+    return 'The command after repairs did not work (tried again next scan): %s' % err
+
+
+AFTER_REPAIR_TIMEOUT = 900
+
+
 def scan(cfg, repair=None, force=False, only=None, log=print):
     """Returns 0, or 1 when the library or the parser build could not be used."""
     repair = cfg.repair if repair is None else repair
@@ -103,6 +134,11 @@ def scan(cfg, repair=None, force=False, only=None, log=print):
     except (LibraryError, harness.HarnessError) as e:
         last['error'] = str(e)
         log('scan stopped: %s' % e)
+    if repaired and cfg.after_repair:
+        store.set('after_repair_pending', True)
+    problem = after_repair(cfg, store, log)
+    if problem:
+        last['note'] = '%s %s' % (last['note'], problem) if last['note'] else problem
     notify.send(cfg.webhook, repaired, failed, cfg.page_url, log)
     store.set('last_scan', last)
     page.write(cfg, store)

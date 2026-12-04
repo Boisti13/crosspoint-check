@@ -32,10 +32,10 @@ crosspoint-check  --ssh (restricted key)-->  gate script  -->  agent.py  -->  li
    restrict,command="/usr/local/sbin/crosspoint-check-gate" ssh-ed25519 AAAA... crosspoint-check
    ```
 
-The gate accepts exactly `list`, `get ID` and `put ID SIZE MTIME SHA256`;
-anything else is refused. `put` replaces a book only if it still has the size
-and modification time that were checked, and only if the upload's checksum
-matches.
+The gate accepts exactly `list`, `get ID`, `put ID SIZE MTIME SHA256` and,
+if set up, `after-repair` (see below); anything else is refused. `put`
+replaces a book only if it still has the size and modification time that
+were checked, and only if the upload's checksum matches.
 
 ## On the machine with crosspoint-check
 
@@ -60,6 +60,24 @@ matches.
    ```
 
 4. Test: the same command with `list` at the end prints the books as JSON.
+
+## After repairs
+
+To run a command next to the library after a scan that repaired books (for
+example Calibre-Web-Automated's checksum script, see the README), set it in
+the gate, not in crosspoint-check's config, so the key still can't choose
+what runs:
+
+```sh
+AFTER_REPAIR="pct exec 115 -- docker exec calibre-web-automated python3 /app/calibre-web-automated/scripts/generate_book_checksums.py --force"
+```
+
+and in `config.toml` the same command as `[library] command`, ending in
+`after-repair`:
+
+```toml
+after_repair = "ssh -i /etc/crosspoint-check/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 -o UserKnownHostsFile=/etc/crosspoint-check/known_hosts root@library-host after-repair"
+```
 
 When the other machine can't be reached, the scan stops, the status page says
 so, and the next scan catches up.

@@ -14,6 +14,7 @@ class ConfigError(Exception):
 class Config:
     library_path: str = ''
     library_command: str = ''
+    after_repair: str = ''
     repair: bool = True
     split_large: bool = False
     large_kb: int = 300
@@ -42,7 +43,7 @@ class Config:
 
 
 KEYS = {
-    'library': {'path': 'library_path', 'command': 'library_command'},
+    'library': {'path': 'library_path', 'command': 'library_command', 'after_repair': 'after_repair'},
     'check': {'repair': 'repair', 'split_large': 'split_large', 'large_kb': 'large_kb',
               'max_kb': 'max_kb', 'images': 'images', 'crosspoint': 'crosspoint'},
     'service': {'state': 'state', 'page_url': 'page_url'},

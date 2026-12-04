@@ -8,6 +8,13 @@ path = "/calibre-library"
 # ... or a command that reaches the agent on another machine (see
 # docs/remote-library.md). Set exactly one of the two.
 # command = "ssh -i /etc/crosspoint-check/id_ed25519 root@library-host"
+# Command run once after a scan that repaired books, so other programs that
+# keep data about each file can catch up. For Calibre-Web-Automated's KOSync
+# (it matches books by a checksum of the file):
+# after_repair = "docker exec calibre-web-automated python3 /app/calibre-web-automated/scripts/generate_book_checksums.py --force"
+# With a library on another machine, end the same ssh command with
+# `after-repair` and set the real command in the gate (docs/remote-library.md):
+# after_repair = "ssh -i /etc/crosspoint-check/id_ed25519 root@library-host after-repair"
 
 [check]
 repair = false         # true: replace books the reader refuses with a repaired copy

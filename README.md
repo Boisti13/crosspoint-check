@@ -78,6 +78,7 @@ All in `/etc/crosspoint-check/config.toml`
 |---|---|---|
 | `[library] path` | | Calibre library folder on this machine |
 | `[library] command` | | Command that reaches the agent on another machine (instead of `path`) |
+| `[library] after_repair` | | Command run once after a scan that repaired books; tried again on the next scan until it works ([KOSync](#calibre-web-automateds-kosync)) |
 | `[check] repair` | `true` (example file: `false`) | Replace books the reader refuses with a repaired copy |
 | `[check] crosspoint` | `"latest"` | CrossPoint release to check with, or a tag such as `"2.0.0"` |
 | `[check] large_kb` | `300` | List chapter files above this size as *large chapter* (0 = off) |
@@ -87,6 +88,23 @@ All in `/etc/crosspoint-check/config.toml`
 | `[service] state` | `/var/lib/crosspoint-check` | Parser build, originals, status page |
 | `[service] page_url` | | Address of the status page, sent along with notifications |
 | `[notify] webhook` | | URL that gets a JSON message when books were repaired or can't be |
+
+### Calibre-Web-Automated's KOSync
+
+Calibre-Web-Automated's KOSync server recognises a book by a checksum of its
+file, and it only records new checksums for changes it makes itself. After a
+repair, readers that sync by file contents would no longer find the book.
+CWA ships a script that adds the current checksums (old ones are kept); let
+crosspoint-check run it after repairs (the script writes to `metadata.db`;
+crosspoint-check itself still doesn't):
+
+```toml
+[library]
+after_repair = "docker exec calibre-web-automated python3 /app/calibre-web-automated/scripts/generate_book_checksums.py --force"
+```
+
+For a library on another machine, see
+[docs/remote-library.md](docs/remote-library.md#after-repairs).
 
 ### Two example setups
 
